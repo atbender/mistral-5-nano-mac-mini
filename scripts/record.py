@@ -50,6 +50,7 @@ def collect(**row):
         ).instruct_tokenizer.tokenizer
         ids = row["ids"]
         begin = ids.index(35) + 1
+        reasoning = [tok.decode(ids[1 : i + 1]) for i in range(1, begin - 1)]
         answer = [tok.decode(ids[begin : i + 1]) for i in range(begin, len(ids) - 1)]
         assert answer[-1] == row["text"]
         assert len(events) == 28 * (4 + row["decode_tokens"])
@@ -64,6 +65,7 @@ def collect(**row):
                     result=row,
                     steps_s=[r["seconds"] for r in rows if "step" in r],
                     answer_prefixes=answer,
+                    reasoning_prefixes=reasoning,
                     layer_reads_ms=[
                         [round((t - origin) * 1000, 2), n] for t, n in events
                     ],

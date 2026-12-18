@@ -225,94 +225,112 @@ for x in (336, 722):
     d.line((x + 23, 1132, x + 31, 1140, x + 23, 1148), SUB, 2)
 
 
-# The first answer step starts after the reasoning end marker. Exclude EOS.
-answer_times = times[begin : begin + len(prefix)]
+# Both text phases use the measured token clock. The three control tokens
+# are boundaries, not visible text. Only prefill is sped up.
+reasoning = data["reasoning_prefixes"]
+reasoning_times = times[1 : begin - 1]
+answer_times = times[begin:-1]
 answer_start = times[begin - 1]
-answer_end = answer_times[-1]
-pace = 5
+pace = 2
 intro = 0.35
 hold = 3.3
-switch = intro + answer_start / pace
-transition = 0.36
-green = "#006859"
-answer_font = font(46, 680)
-# Pre-wrap once so that even split words like "Sun" + "light" never jump.
-lines = [""]
-for word in prefix[-1].split():
-    line = (lines[-1] + " " + word).strip()
-    if answer_font.getlength(line) > 1011:
-        lines.append(word)
-    else:
-        lines[-1] = line
-assert len(lines) <= 4
-assert all(prefix[-1].startswith(part) for part in prefix)
+switch = intro + tt / pace
+answer_cut = switch + answer_start - tt
+transition = 0.28
+
+
+def wrap(parts, face):
+    # Fix wrapping before playback so split words stay on the same line.
+    assert all(parts[-1].startswith(part) for part in parts)
+    lines = [""]
+    for word in parts[-1].split():
+        line = (lines[-1] + " " + word).strip()
+        if face.getlength(line) > 1011:
+            lines.append(word)
+        else:
+            lines[-1] = line
+    assert " ".join(lines) == parts[-1]
+    return lines
+
+
+reason_face, answer_face = font(38, 610), font(46, 680)
+reason_lines = wrap(reasoning, reason_face)
+answer_lines = wrap(prefix, answer_face)
+assert len(reason_lines) <= 7 and len(answer_lines) <= 4
+assert len(reasoning) == len(reasoning_times) and len(prefix) == len(answer_times)
 
 
 def playback(seconds):
     if seconds < switch:
         return max(0, (seconds - intro) * pace)
-    return min(duration, answer_start + seconds - switch)
+    return min(duration, tt + seconds - switch)
 
 
-def answer_state(t):
-    shown = bisect.bisect_right(answer_times, t)
-    # Show a five-token rolling rate while generating, then the answer mean.
-    first = 0 if shown == len(prefix) else max(0, shown - 5)
-    start = answer_times[first - 1] if first else answer_start
-    speed = (shown - first) / (answer_times[shown - 1] - start) if shown else None
+def phase_state(t, stamps, start):
+    shown = bisect.bisect_right(stamps, t)
+    # A five-token rolling rate while generating, then the phase mean.
+    first = 0 if shown == len(stamps) else max(0, shown - 5)
+    window_start = stamps[first - 1] if first else start
+    speed = (shown - first) / (stamps[shown - 1] - window_start) if shown else None
     return shown, speed
 
 
-def answer_panel(draw, t):
-    shown, speed = answer_state(t)
-    finished = shown == len(prefix)
+def text_panel(draw, t):
+    thinking = t < answer_start
+    if thinking:
+        parts, stamps, start = reasoning, reasoning_times, tt
+        face, lines = reason_face, reason_lines
+        title = "MISTRAL REASONING"
+        ink, pulse, highlight = "#9c4515", "#eb8138", "#ffcf91"
+        first_y, step, half = 795, 41, 19
+    else:
+        parts, stamps, start = prefix, answer_times, answer_start
+        face, lines = answer_face, answer_lines
+        title = "MODEL ANSWER"
+        ink, pulse, highlight = "#006859", "#23b299", "#aeead9"
+        first_y, step, half = 824, 58, 25
+    shown, speed = phase_state(t, stamps, start)
+    finished = shown == len(parts)
     draw.rounded_rectangle((53, 622, 1147, 1080), 26, PAPER)
-    # Token counter and live speed share the same visual plane as the sentence.
-    draw.ellipse((88, 662, 104, 678), fill=green)
-    label(draw, 118, 671, "MODEL ANSWER  ·  1× REAL TIME", 22, green, 710)
-    label(draw, 86, 718, f"{shown:02d} / {len(prefix)} TOKENS", 21, "#675847", 610)
-    elapsed = max(0, min(t, answer_end) - answer_start)
+    draw.ellipse((88, 662, 104, 678), fill=ink)
+    label(draw, 118, 671, title + "  ·  1× REAL TIME", 22, ink, 710)
+    label(draw, 86, 718, f"{shown:02d} / {len(parts)} TOKENS", 21, "#675847", 610)
+    elapsed = max(0, min(t, stamps[-1]) - start)
     label(draw, 336, 718, f"{elapsed:.2f} s", 21, "#675847", 610)
-    label(
-        draw,
-        1108,
-        659,
-        "ANSWER AVG" if finished else "LIVE DECODE",
-        18,
-        green,
-        720,
-        True,
-        True,
-    )
-    label(draw, 998, 706, f"{speed:.2f}" if speed else "—", 56, green, 800, False, True)
-    label(draw, 1010, 712, "tok/s", 32, green, 670, False)
-    for i in range(len(prefix)):
-        x = 87 + round(i * 1027 / len(prefix))
+    avg = "REASONING AVG" if thinking else "ANSWER AVG"
+    label(draw, 1108, 659, avg if finished else "LIVE DECODE", 18, ink, 720, True, True)
+    label(draw, 998, 706, f"{speed:.2f}" if speed else "—", 56, ink, 800, False, True)
+    label(draw, 1010, 712, "tok/s", 32, ink, 670, False)
+    pitch = 1027 / len(parts)
+    for i in range(len(parts)):
+        x = 87 + round(i * pitch)
         c = "#dcd0ba"
         if i < shown:
-            c = green if finished or i < shown - 1 else "#23b299"
-        draw.rounded_rectangle((x, 758, x + 26, 769), 3, c)
-    current = prefix[shown - 1] if shown else ""
-    previous = prefix[shown - 2] if shown >= 2 else ""
+            c = ink if finished or i < shown - 1 else pulse
+        draw.rounded_rectangle((x, 752, x + round(pitch * 0.8), 763), 3, c)
+    current = parts[shown - 1] if shown else ""
+    previous = parts[shown - 2] if shown >= 2 else ""
     offset = 0
     for i, line in enumerate(lines):
         if offset > len(current):
             break
         s = current[offset : offset + len(line)]
         prior = previous[offset : offset + len(line)]
-        y = 824 + i * 58
-        right = 86 + answer_font.getlength(s)
+        y = first_y + i * step
+        right = 86 + face.getlength(s)
         latest = offset + len(line) >= len(current)
         if latest and t < duration:
-            start = 86 + answer_font.getlength(prior)
+            left = 86 + face.getlength(prior)
             if s[len(prior) :].startswith(" "):
-                start += answer_font.getlength(" ")
+                left += face.getlength(" ")
             if shown:
                 draw.rounded_rectangle(
-                    (start - 2, y - 25, right + 3, y + 27), 6, "#aeead9"
+                    (left - 2, y - half, right + 3, y + half + 2), 6, highlight
                 )
-            draw.rounded_rectangle((right + 6, y - 22, right + 11, y + 22), 2, green)
-        draw.text((86, y), s, font=answer_font, fill=INK, anchor="lm")
+            draw.rounded_rectangle(
+                (right + 6, y - half + 2, right + 11, y + half - 2), 2, ink
+            )
+        draw.text((86, y), s, font=face, fill=INK, anchor="lm")
         offset += len(line) + 1
 
 
@@ -348,25 +366,24 @@ def frame(t):
         )
         d.rectangle((x, 762, x + 6, 794), c if i < count else LINE)
     label(d, 418, 1162, f"{reads[n] * 3342336 / 1e9:.2f} GB", 31, FG, 680, False)
-    progress = (t - answer_start) / (pace * transition) + 1
+    progress = (t - tt) / (pace * transition) + 1
     label(
         d,
         1146,
         328,
-        "5×" if t < answer_start else "1×",
+        f"{pace}×" if t < tt else "1×",
         20,
-        ORANGE if t < answer_start else MINT,
+        ORANGE if t < tt else MINT,
         700,
         True,
         True,
     )
-    if t < answer_start:
+    if t < tt:
         label(
             d,
             86,
             868,
-            ("READING THE PROMPT" if not count else "REASONING")
-            + "   /   EXPERT STREAM",
+            "READING THE PROMPT   /   EXPERT STREAM",
             19,
             "#8d5032",
             700,
@@ -405,10 +422,10 @@ def frame(t):
             560,
         )
     if progress >= 1:
-        answer_panel(d, t)
+        text_panel(d, t)
     elif progress > 0:
         layer = im.copy()
-        answer_panel(ImageDraw.Draw(layer), t)
+        text_panel(ImageDraw.Draw(layer), t)
         u = progress * progress * (3 - 2 * progress)
         im = Image.blend(im, layer, u)
     return im
@@ -417,7 +434,7 @@ def frame(t):
 if __name__ == "__main__":
     frame(duration).save(OUT / "cover.png")
     if "--still" in sys.argv:
-        frame(answer_times[17] + 0.05).save(OUT / "preview.png")
+        frame(reasoning_times[-1] + 0.05).save(OUT / "preview.png")
         sys.exit()
     fps = 30
     with subprocess.Popen(
@@ -451,7 +468,7 @@ if __name__ == "__main__":
         ],
         stdin=subprocess.PIPE,
     ) as p:
-        for i in range(math.ceil(fps * (switch + duration - answer_start + hold))):
+        for i in range(math.ceil(fps * (switch + duration - tt + hold))):
             p.stdin.write(frame(playback(i / fps)).tobytes())
     if p.returncode:
         raise RuntimeError(p.returncode)
@@ -463,7 +480,7 @@ if __name__ == "__main__":
             "error",
             "-y",
             "-ss",
-            str(math.ceil(switch * fps) / fps),
+            str(math.ceil(answer_cut * fps) / fps),
             "-i",
             str(OUT / "replay.mp4"),
             "-an",

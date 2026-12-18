@@ -4,13 +4,15 @@
 
 The trick was to stop waiting for all ten experts. As soon as six finish loading, Metal starts computing while the other four are still on their way. Together with a custom kernel and an earlier start on the reads, that took the same 118-token response from **3.36 to 5.03 tok/s**. Every token ID matched.
 
-[![Mistral 5 Nano answering why the sky is blue at its recorded pace, with a live decode rate and token highlights](assets/replay.gif)](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4)
+[![Mistral 5 Nano generating its reasoning and answer at their recorded pace, with a live decode rate and token highlights](assets/replay.gif)](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4)
 
 [Watch just the answer at 1×](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/answer.mp4) · [Full MP4](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4) · [Cover](assets/cover.png) · [Replay data](benchmarks/replay.json) · [First recording](benchmarks/first.json) · [Benchmark CSV](benchmarks/measurements.csv)
 
-**Watch the sentence appear at 1× speed.** The replay speeds through prefill and reasoning at 5×, then switches to real time for the answer. Each highlight marks one token. The live rate uses the last five answer tokens, or all available tokens until five arrive. At the end it shows the answer average of **5.10 tok/s** across 32 tokens in 6.27 seconds. This includes the time to generate the first answer token and excludes EOS.
+**Watch Mistral reason and answer at 1× speed.** After a 2× replay of prompt processing, the animation highlights each of the model’s 83 reasoning tokens in amber and its 32 answer tokens in green. Both streams come from decoding the recorded token IDs with the checkpoint tokenizer. The CLI still shows just the final answer.
 
-The overall decode rate of **5.03 tok/s** includes reasoning. The clock shows measured inference time. The bars follow 112 prompt-stage layer visits and 118 generated tokens, including 83 reasoning tokens, 32 answer tokens and three control tokens. The moving SSD-to-Metal diagram illustrates the scheduling. The read counter uses measured expert record counts and includes reads served by the macOS file cache.
+The live rate uses the last five tokens in the current phase, or all available tokens until five arrive. Each phase ends with its own average. Reasoning took **16.58 s at 5.01 tok/s** and the answer took **6.27 s at 5.10 tok/s**. Both intervals include the first text token of that phase and exclude the control tokens.
+
+The clock shows measured inference time. The full run generated 118 tokens including three control tokens. The **5.03 tok/s** overall decode figure uses all 117 steps after the first token. The prefill bar tracks 112 routed layer visits. The moving SSD-to-Metal diagram illustrates scheduling. The read counter uses measured expert record counts and includes reads served by the macOS file cache.
 
 ## Run it
 
