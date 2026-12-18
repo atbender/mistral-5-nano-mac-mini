@@ -1,0 +1,28 @@
+{"options": {"model": "q4", "prompt": "What is 17 times 19? Reply with just the number.", "tokens": 224, "chunk": 8, "threads": 10, "slots": 0, "direct": false, "zero": true, "overlap": true, "slabs": false, "plain": false, "repeat": 1, "raw": "raw", "live": false, "quiet": false}, "device": "Apple M1", "load_s": 1.598, "prompt_tokens": 29, "mlx_peak_MB": 2898, "metal_MB": 2898, "maxrss_MB": 3555, "swap": "total = 1024.00M  used = 383.62M  free = 640.38M  (encrypted)", "expert_format": "mxfp4", "runner": "fast"}
+{"first_token": 34, "ttft_s": 6.0523, "hits": 0, "reads": 4770, "routes": 8120, "read_MB": 15942.94, "io_s": 3.2978, "sync_s": 2.4361, "copy_s": 0.0071}
+{"step": 1, "id": 1073, "seconds": 0.2076}
+{"step": 2, "id": 2731, "seconds": 0.2083}
+{"step": 3, "id": 1376, "seconds": 0.2002}
+{"step": 4, "id": 14852, "seconds": 0.1895}
+{"step": 5, "id": 1724, "seconds": 0.1855}
+{"step": 6, "id": 3827, "seconds": 0.1883}
+{"step": 7, "id": 1327, "seconds": 0.1671}
+{"step": 8, "id": 3824, "seconds": 0.1738}
+{"step": 9, "id": 1046, "seconds": 0.1855}
+{"step": 10, "id": 1032, "seconds": 0.191}
+{"step": 11, "id": 2098, "seconds": 0.2157}
+{"step": 12, "id": 1042, "seconds": 0.229}
+{"step": 13, "id": 2130, "seconds": 0.2179}
+{"step": 14, "id": 1354, "seconds": 0.177}
+{"step": 15, "id": 1032, "seconds": 0.1876}
+{"step": 16, "id": 26884, "seconds": 0.1702}
+{"step": 17, "id": 1046, "seconds": 0.2043}
+{"step": 18, "id": 94573, "seconds": 0.1762}
+{"step": 19, "id": 3827, "seconds": 0.1908}
+{"step": 20, "id": 1032, "seconds": 0.1621}
+{"step": 21, "id": 26884, "seconds": 0.1694}
+{"step": 22, "id": 1046, "seconds": 0.1749}
+{"step": 23, "id": 35, "seconds": 0.1828}
+{"step": 24, "id": 26884, "seconds": 0.2074}
+{"step": 25, "id": 2, "seconds": 0.1752}
+{"trial": 0, "ids": [34, 1073, 2731, 1376, 14852, 1724, 3827, 1327, 3824, 1046, 1032, 2098, 1042, 2130, 1354, 1032, 26884, 1046, 94573, 3827, 1032, 26884, 1046, 35, 26884, 2], "text": "323", "finished": true, "prefill": {"hits": 0, "reads": 4770, "routes": 8120, "read_MB": 15942.94, "io_s": 3.2978, "sync_s": 2.4361, "copy_s": 0.0071}, "decode": {"hits": 0, "reads": 7000, "routes": 7000, "read_MB": 23396.35, "io_s": 2.6472, "sync_s": 1.3987, "copy_s": 0.0}, "ttft_s": 6.0523, "decode_tokens": 25, "seconds": 4.7375, "tok_s": 5.2771, "median_s": 0.1876, "mlx_peak_MB": 3398, "metal_MB": 2933, "maxrss_MB": 4032, "swap": "total = 1024.00M  used = 383.62M  free = 640.38M  (encrypted)"}

@@ -1,0 +1,14 @@
+Mistral 5 Nano on a 16 GB M1 Mac mini
+Copyright 2026 atbender
+
+Original project code and replay assets are distributed under Apache-2.0.
+The files under vendor/ come from Paul Witczak's nemochonk_mlx,
+copyright 2026 Paul Witczak, under the MIT license in vendor/LICENSE.
+https://github.com/PaulWCZ/nemochonk_mlx/tree/c3795ab728637c761394828379b90684b9f57b26
+We modified the converter to process vocabulary matrices in chunks and
+optionally store BF16 embedding rows separately.
+
+Mistral AI published Mistral 5 Nano, NemoChonk Nano 95B A7B Preview.
+https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+Model weights and third-party dependencies are obtained separately
+and remain subject to their respective terms.

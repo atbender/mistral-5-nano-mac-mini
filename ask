@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+if [ "$#" = 0 ]; then echo 'Usage: ./ask "Your question" [--tokens 256] [--model bf16]' >&2; exit 2; fi
+prompt=$1
+shift
+echo "Loading NemoChonk on this Mac…" >&2
+exec .venv/bin/python run.py --live --quiet --tokens 256 --chunk 8 --zero --overlap --threads 6 --prompt "$prompt" "$@" >/dev/null

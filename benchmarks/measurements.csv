@@ -1,0 +1,8 @@
+run,experts,input_tokens,generated,decode_tokens,decode_s,tok_s,load_s,ttft_s,first_answer_s,mlx_peak_MB,maxrss_MB,equal_ids,answer
+math_base,mxfp4,29,26,25,7.2766,3.4357,1.596,6.1945,13.195,3398,4003,True,323
+math_fast,mxfp4,29,26,25,4.7375,5.2771,1.598,6.0523,10.614,3398,4032,True,323
+math_three,affine3,29,23,22,3.9883,5.5161,1.599,5.1148,8.943,3329,3977,False,323
+sky_base,mxfp4,29,118,117,34.8546,3.3568,1.611,6.232,31.584,3430,4348,True,"Sunlight contains all the colors of the rainbow. Air scatters blue light more than other colors, so blue light spreads across the sky and reaches our eyes."
+sky_fast,mxfp4,29,118,117,23.3121,5.0189,1.632,6.4043,23.424,3430,4452,True,"Sunlight contains all the colors of the rainbow. Air scatters blue light more than other colors, so blue light spreads across the sky and reaches our eyes."
+sky_repeat,mxfp4,29,118,117,23.1949,5.0442,1.591,6.2527,23.15,3430,4453,True,"Sunlight contains all the colors of the rainbow. Air scatters blue light more than other colors, so blue light spreads across the sky and reaches our eyes."
+sky_three,affine3,29,122,121,22.5519,5.3654,1.591,5.4035,21.798,3363,4439,False,"Sunlight contains all the colors of the rainbow. Air scatters blue light more than other colors, so blue light reaches our eyes from all around the sky."

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -e
+cd "$(dirname "$0")"
+mode=()
+if [[ ${1:-} == --three ]]; then
+  mode=(--three)
+  shift
+  echo "Using experimental 3-bit experts." >&2
+fi
+if [[ $# -eq 0 ]]; then echo 'Usage: ./ask-fast [--three] "Your question" [--tokens 256]' >&2; exit 2; fi
+prompt=$1
+shift
+exec .venv/bin/python fast/run_fast.py "${mode[@]}" --live --quiet --tokens 256 --chunk 8 --zero --overlap --threads 10 --prompt "$prompt" "$@" >/dev/null
