@@ -4,11 +4,13 @@
 
 The trick was to stop waiting for all ten experts. As soon as six finish loading, Metal starts computing while the other four are still on their way. Together with a custom kernel and an earlier start on the reads, that took the same 118-token response from **3.36 to 5.03 tok/s**. Every token ID matched.
 
-[![Measured replay showing Mistral 5 Nano answering why the sky is blue, with expert reads, token progress, timing and memory](assets/replay.gif)](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4)
+[![Mistral 5 Nano answering why the sky is blue at its recorded pace, with a live decode rate and token highlights](assets/replay.gif)](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4)
 
-[Download MP4](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4) · [Cover](assets/cover.png) · [Replay data](benchmarks/replay.json) · [First recording](benchmarks/first.json) · [Benchmark CSV](benchmarks/measurements.csv)
+[Watch just the answer at 1×](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/answer.mp4) · [Full MP4](https://raw.githubusercontent.com/atbender/mistral-5-nano-mac-mini/main/assets/replay.mp4) · [Cover](assets/cover.png) · [Replay data](benchmarks/replay.json) · [First recording](benchmarks/first.json) · [Benchmark CSV](benchmarks/measurements.csv)
 
-The animation runs at **1.5×**. The clock shows actual inference time. The bars follow 112 prompt-stage layer visits and 118 generated tokens, including 83 reasoning tokens, 32 answer tokens and three control tokens. The moving SSD-to-Metal diagram illustrates the scheduling. The read counter uses measured expert record counts and includes reads served by the macOS file cache.
+**Watch the sentence appear at 1× speed.** The replay speeds through prefill and reasoning at 5×, then switches to real time for the answer. Each highlight marks one token. The live rate uses the last five answer tokens, or all available tokens until five arrive. At the end it shows the answer average of **5.10 tok/s** across 32 tokens in 6.27 seconds. This includes the time to generate the first answer token and excludes EOS.
+
+The overall decode rate of **5.03 tok/s** includes reasoning. The clock shows measured inference time. The bars follow 112 prompt-stage layer visits and 118 generated tokens, including 83 reasoning tokens, 32 answer tokens and three control tokens. The moving SSD-to-Metal diagram illustrates the scheduling. The read counter uses measured expert record counts and includes reads served by the macOS file cache.
 
 ## Run it
 
@@ -94,7 +96,7 @@ fast/measure.sh fast/new-trials
 .venv/bin/python fast/report.py fast/new-trials
 ```
 
-[The recorder](scripts/record.py) captures per-token timings and host-side layer read completions. [The renderer](scripts/render.py) uses the committed replay trace. To regenerate the square MP4, GIF and cover, run `uv run --no-project --with pillow python scripts/render.py` on macOS with FFmpeg installed. For a new prompt, update the prompt-specific labels, token counts and layout in the renderer.
+[The recorder](scripts/record.py) captures per-token timings and host-side layer read completions. [The renderer](scripts/render.py) uses the committed replay trace. To regenerate both square MP4s, the GIF and the cover, run `uv run --no-project --with pillow python scripts/render.py` on macOS with FFmpeg installed. For a new prompt, update the prompt-specific labels, token counts and layout in the renderer.
 
 ## Credits
 

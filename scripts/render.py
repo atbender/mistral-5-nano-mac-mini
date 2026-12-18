@@ -194,7 +194,7 @@ label(
     650,
 )
 for x, title in zip(
-    [54, 354, 634, 914], ["MEAN DECODE", "FIRST TOKEN", "MLX PEAK", "ELAPSED  1.5×"]
+    [54, 354, 634, 914], ["DECODE AVG", "FIRST TOKEN", "MLX PEAK", "ELAPSED"]
 ):
     label(d, x, 328, title)
 label(d, 53, 387, f"{r['tok_s']:.2f}", 65, MINT, 790, False)
@@ -223,6 +223,97 @@ for x, s in [(54, "63.29 GB"), (805, "MXFP4 · 10 of 512")]:
 for x in (336, 722):
     d.line((x, 1140, x + 31, 1140), SUB, 2)
     d.line((x + 23, 1132, x + 31, 1140, x + 23, 1148), SUB, 2)
+
+
+# The first answer step starts after the reasoning end marker. Exclude EOS.
+answer_times = times[begin : begin + len(prefix)]
+answer_start = times[begin - 1]
+answer_end = answer_times[-1]
+pace = 5
+intro = 0.35
+hold = 3.3
+switch = intro + answer_start / pace
+transition = 0.36
+green = "#006859"
+answer_font = font(46, 680)
+# Pre-wrap once so that even split words like "Sun" + "light" never jump.
+lines = [""]
+for word in prefix[-1].split():
+    line = (lines[-1] + " " + word).strip()
+    if answer_font.getlength(line) > 1011:
+        lines.append(word)
+    else:
+        lines[-1] = line
+assert len(lines) <= 4
+assert all(prefix[-1].startswith(part) for part in prefix)
+
+
+def playback(seconds):
+    if seconds < switch:
+        return max(0, (seconds - intro) * pace)
+    return min(duration, answer_start + seconds - switch)
+
+
+def answer_state(t):
+    shown = bisect.bisect_right(answer_times, t)
+    # Show a five-token rolling rate while generating, then the answer mean.
+    first = 0 if shown == len(prefix) else max(0, shown - 5)
+    start = answer_times[first - 1] if first else answer_start
+    speed = (shown - first) / (answer_times[shown - 1] - start) if shown else None
+    return shown, speed
+
+
+def answer_panel(draw, t):
+    shown, speed = answer_state(t)
+    finished = shown == len(prefix)
+    draw.rounded_rectangle((53, 622, 1147, 1080), 26, PAPER)
+    # Token counter and live speed share the same visual plane as the sentence.
+    draw.ellipse((88, 662, 104, 678), fill=green)
+    label(draw, 118, 671, "MODEL ANSWER  ·  1× REAL TIME", 22, green, 710)
+    label(draw, 86, 718, f"{shown:02d} / {len(prefix)} TOKENS", 21, "#675847", 610)
+    elapsed = max(0, min(t, answer_end) - answer_start)
+    label(draw, 336, 718, f"{elapsed:.2f} s", 21, "#675847", 610)
+    label(
+        draw,
+        1108,
+        659,
+        "ANSWER AVG" if finished else "LIVE DECODE",
+        18,
+        green,
+        720,
+        True,
+        True,
+    )
+    label(draw, 998, 706, f"{speed:.2f}" if speed else "—", 56, green, 800, False, True)
+    label(draw, 1010, 712, "tok/s", 32, green, 670, False)
+    for i in range(len(prefix)):
+        x = 87 + round(i * 1027 / len(prefix))
+        c = "#dcd0ba"
+        if i < shown:
+            c = green if finished or i < shown - 1 else "#23b299"
+        draw.rounded_rectangle((x, 758, x + 26, 769), 3, c)
+    current = prefix[shown - 1] if shown else ""
+    previous = prefix[shown - 2] if shown >= 2 else ""
+    offset = 0
+    for i, line in enumerate(lines):
+        if offset > len(current):
+            break
+        s = current[offset : offset + len(line)]
+        prior = previous[offset : offset + len(line)]
+        y = 824 + i * 58
+        right = 86 + answer_font.getlength(s)
+        latest = offset + len(line) >= len(current)
+        if latest and t < duration:
+            start = 86 + answer_font.getlength(prior)
+            if s[len(prior) :].startswith(" "):
+                start += answer_font.getlength(" ")
+            if shown:
+                draw.rounded_rectangle(
+                    (start - 2, y - 25, right + 3, y + 27), 6, "#aeead9"
+                )
+            draw.rounded_rectangle((right + 6, y - 22, right + 11, y + 22), 2, green)
+        draw.text((86, y), s, font=answer_font, fill=INK, anchor="lm")
+        offset += len(line) + 1
 
 
 def frame(t):
@@ -257,7 +348,19 @@ def frame(t):
         )
         d.rectangle((x, 762, x + 6, 794), c if i < count else LINE)
     label(d, 418, 1162, f"{reads[n] * 3342336 / 1e9:.2f} GB", 31, FG, 680, False)
-    if count <= begin:
+    progress = (t - answer_start) / (pace * transition) + 1
+    label(
+        d,
+        1146,
+        328,
+        "5×" if t < answer_start else "1×",
+        20,
+        ORANGE if t < answer_start else MINT,
+        700,
+        True,
+        True,
+    )
+    if t < answer_start:
         label(
             d,
             86,
@@ -279,7 +382,7 @@ def frame(t):
             d.rounded_rectangle(
                 (x, 969, x + 22, 1011), 4, "#e38947" if j < 6 else "#b25446"
             )
-            phase = (t * 0.9 - j * 0.045) % 1
+            phase = (t * 0.9 / pace - j * 0.045) % 1
             y = 979 if j < 6 else 1003
             a = 392 + round(505 * phase)
             d.rounded_rectangle(
@@ -290,7 +393,7 @@ def frame(t):
             d.rounded_rectangle(
                 (x, 969, x + 10, 1011),
                 3,
-                "#17877d" if ((t * 2 - j * 0.08) % 1) < 0.64 else "#a9c8b7",
+                "#17877d" if ((t * 2 / pace - j * 0.08) % 1) < 0.64 else "#a9c8b7",
             )
         label(
             d,
@@ -301,97 +404,96 @@ def frame(t):
             "#594c45",
             560,
         )
-    else:
-        label(d, 86, 868, "MODEL ANSWER", 19, "#127066", 720)
-        label(
-            d,
-            1113,
-            868,
-            "COMPLETE" if count == len(ids) else "GENERATING",
-            18,
-            "#127066",
-            620,
-            True,
-            True,
-        )
-        text = prefix[min(count - begin, len(prefix)) - 1]
-        f = font(37, 680)
-        lines = [""]
-        for word in prefix[-1].split(" "):
-            s = (lines[-1] + " " + word).strip()
-            if d.textlength(s, font=f) > 1024:
-                lines.append(word)
-            else:
-                lines[-1] = s
-        assert len(lines) <= 4
-        visible = []
-        for line in lines:
-            if not text:
-                break
-            visible.append(line[: len(text)])
-            text = text[len(line) + 1 :]
-        lines = visible
-        for i, s in enumerate(lines):
-            label(d, 86, 915 + 44 * i, s, 37, INK, 680, False)
-        if count < len(ids):
-            x = 90 + d.textlength(lines[-1], font=f)
-            d.rectangle((x, 898 + 44 * i, x + 4, 932 + 44 * i), "#129685")
+    if progress >= 1:
+        answer_panel(d, t)
+    elif progress > 0:
+        layer = im.copy()
+        answer_panel(ImageDraw.Draw(layer), t)
+        u = progress * progress * (3 - 2 * progress)
+        im = Image.blend(im, layer, u)
     return im
 
 
-frame(duration).save(OUT / "cover.png")
-if "--still" in sys.argv:
-    frame(12).save(OUT / "preview.png")
-    sys.exit()
-fps = 30
-with subprocess.Popen(
-    [
-        "ffmpeg",
-        "-loglevel",
-        "error",
-        "-y",
-        "-f",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "-s",
-        "1200x1200",
-        "-r",
-        str(fps),
-        "-i",
-        "-",
-        "-an",
-        "-c:v",
-        "libx264",
-        "-crf",
-        "16",
-        "-preset",
-        "fast",
-        "-pix_fmt",
-        "yuv420p",
-        "-movflags",
-        "+faststart",
-        str(OUT / "replay.mp4"),
-    ],
-    stdin=subprocess.PIPE,
-) as p:
-    for i in range(math.ceil(fps * (duration / 1.5 + 3.5))):
-        p.stdin.write(frame((i / fps - 0.35) * 1.5).tobytes())
-if p.returncode:
-    raise RuntimeError(p.returncode)
-subprocess.run(
-    [
-        "ffmpeg",
-        "-loglevel",
-        "error",
-        "-y",
-        "-i",
-        str(OUT / "replay.mp4"),
-        "-filter_complex",
-        "fps=12,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
-        "-loop",
-        "0",
-        str(OUT / "replay.gif"),
-    ],
-    check=True,
-)
+if __name__ == "__main__":
+    frame(duration).save(OUT / "cover.png")
+    if "--still" in sys.argv:
+        frame(answer_times[17] + 0.05).save(OUT / "preview.png")
+        sys.exit()
+    fps = 30
+    with subprocess.Popen(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            "1200x1200",
+            "-r",
+            str(fps),
+            "-i",
+            "-",
+            "-an",
+            "-c:v",
+            "libx264",
+            "-crf",
+            "16",
+            "-preset",
+            "fast",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(OUT / "replay.mp4"),
+        ],
+        stdin=subprocess.PIPE,
+    ) as p:
+        for i in range(math.ceil(fps * (switch + duration - answer_start + hold))):
+            p.stdin.write(frame(playback(i / fps)).tobytes())
+    if p.returncode:
+        raise RuntimeError(p.returncode)
+    # Provide an answer-only cut with the same frame cadence as the main video.
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-ss",
+            str(math.ceil(switch * fps) / fps),
+            "-i",
+            str(OUT / "replay.mp4"),
+            "-an",
+            "-c:v",
+            "libx264",
+            "-crf",
+            "16",
+            "-preset",
+            "fast",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(OUT / "answer.mp4"),
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(OUT / "replay.mp4"),
+            "-filter_complex",
+            "fps=20,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
+            "-loop",
+            "0",
+            str(OUT / "replay.gif"),
+        ],
+        check=True,
+    )
